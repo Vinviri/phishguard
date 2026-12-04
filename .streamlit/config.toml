@@ -16,3 +16,14 @@ level = "error"
 [server]
 # Local deployment only: listen on this machine, not on the network.
 address = "localhost"
+
+# Blue accent for buttons and focus: red is kept for "High risk indicators" only.
+# Code text is neutral grey (Streamlit would switch it to green, which reads as "safe").
+# Both modes are set so the app still follows the visitor's light/dark preference.
+[theme.light]
+primaryColor = "#1f5fbf"
+codeTextColor = "#3d4451"
+
+[theme.dark]
+primaryColor = "#4c84e0"
+codeTextColor = "#c3c8d1"

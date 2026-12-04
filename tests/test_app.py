@@ -214,3 +214,32 @@ def test_app_html_and_javascript_render_as_plain_text(monkeypatch, text):
     for m in all_markdown(at):                       # never injected into Markdown/HTML
         assert text not in m
         assert "<script" not in m and "onerror" not in m and "javascript:" not in m.lower()
+
+
+# ------------------------------------------------------------------ layout: red means risk only, verdict and reasons first
+
+def test_accent_is_not_red():
+    import tomllib
+    theme = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
+    assert theme["light"]["primaryColor"] == "#1f5fbf"
+    assert theme["dark"]["primaryColor"] == "#4c84e0"
+    assert TIER_COLORS["High"] not in (theme["light"]["primaryColor"], theme["dark"]["primaryColor"])
+    assert theme["light"]["codeTextColor"] and theme["dark"]["codeTextColor"]  # never Streamlit's green
+
+
+@needs_model
+def test_app_empty_state_prompt(monkeypatch):
+    at = run_app(monkeypatch)
+    assert not at.exception
+    assert any("Enter a web address or pick an example" in c.value for c in at.caption)
+
+
+@needs_model
+def test_app_rule_badges(monkeypatch):
+    at = analyze(run_app(monkeypatch), "http://paypal.com.account-verify.example/login")
+    assert not at.exception
+    md = [m.value for m in at.markdown]
+    assert any(m.startswith(":red-badge[Strong indicator]") and "brand_in_subdomain" in m for m in md)
+    assert "Why this result" in [s.value for s in at.subheader]
+    assert not any(" · " in m for m in md)
+    assert not any("Enter a web address or pick an example" in c.value for c in at.caption)

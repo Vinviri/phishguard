@@ -108,6 +108,7 @@
 | 2026-11-19 | Commit `models/phishguard_rf.joblib` (11.3 MB, SHA-256 e6846267…) with a pickle security note in README | User decision (M9) |
 | 2026-11-19 | Public repo `phishguard`; MIT License for code; data licenses (PhiUSIIL CC BY 4.0) listed separately; OpenPhish not included | User decision (M9) |
 | 2026-11-19 | Author/committer email rewritten to the GitHub no-reply address (112366468+Vinviri@users.noreply.github.com) on all commits before the first push; also set in global git config | User decision: keep the personal email out of the public history (see Commit hash mapping) |
+| 2026-12-04 | Two-column app (input left, result right): verdict band first, then "Why this result" with strength badges, then address, model score and notes; blue accent and neutral code colour in `.streamlit/config.toml`; README screenshots in `docs/screenshots/` | User request: a portfolio preview that focuses on what matters. Only `app.py`, the config and docs changed; no frozen file, so the locked evaluations still hold |
 
 ## Commit hash mapping (author rewrite, 2026-11-19)
 

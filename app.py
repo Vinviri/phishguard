@@ -24,6 +24,13 @@ EXAMPLES = {  # reserved example domains (RFC 2606 / RFC 5737); not real sites
     "Subdomain": "https://docs.example.org/guide",
 }
 STRENGTH_TEXT = {"strong": "Strong indicator", "weak": "Weak indicator", "info": "Information"}
+STRENGTH_COLOR = {"strong": "red", "weak": "orange", "info": "gray"}  # same scale as the risk levels
+LIMITATIONS = (
+    "**Limitations.** PhishGuard only reads the text of the address you enter. It never visits the site, "
+    "never sends the address anywhere and does not save it. Results are risk indicators, not a guarantee: "
+    "a site can be dangerous even with low indicators, and legitimate sites can show high ones."
+)
+EMPTY_PROMPT = "Enter a web address or pick an example to see its risk level and the signs behind it."
 
 
 @st.cache_resource(show_spinner=False)
@@ -38,12 +45,15 @@ def _use_example(url: str) -> None:
 
 
 def render_result(view) -> None:
+    """Verdict first, then the reasons, then the reference details (address, model score, notes)."""
     st.markdown(
-        f'<div style="display:inline-block;padding:0.45rem 0.9rem;border-radius:0.4rem;'
-        f'background:{view.color};color:#ffffff;font-weight:600;font-size:1.15rem">{html.escape(view.label, quote=False)}</div>',
-        unsafe_allow_html=True,  # fixed label text only; never user input
+        f'<div style="padding:0.8rem 1.1rem;border-radius:0.5rem;background:{view.color};color:#ffffff;'
+        f'font-weight:700;font-size:1.75rem;line-height:1.25">{html.escape(view.label, quote=False)}</div>',
+        unsafe_allow_html=True,  # fixed label text and colour only; never user input
     )
     st.write(view.summary)
+    if view.escalation:
+        st.caption(md_escape(view.escalation))
     if view.error:
         st.error(view.error)
 
@@ -52,55 +62,55 @@ def render_result(view) -> None:
     if view.truncated_note:
         st.caption(view.truncated_note)
 
+    if view.tier != "Unknown":
+        st.subheader("Why this result")
+        if not view.hits:
+            st.write("No rule indicators found. The level comes from the model score alone.")
+        for name, strength, reason in view.hits:
+            st.markdown(f":{STRENGTH_COLOR[strength]}-badge[{STRENGTH_TEXT[strength]}] {md_escape(reason)} `{name}`")
+
     if view.score is not None:
+        st.divider()
         c1, c2 = st.columns([1, 2])
         c1.metric("Model score", f"{view.score:.3f}",
                   help="Score from 0 to 1 based on the hostname only. It is not a probability.")
         c2.caption(f"Model score (0–1, hostname only). Below {view.cut_points['low']:.3f} the model alone gives "
                    f"low risk indicators; {view.cut_points['high']:.3f} and above it gives high risk indicators. "
                    "Rules can raise the result, never lower it.")
-    if view.escalation:
-        st.markdown(md_escape(view.escalation))
-
-    st.subheader("Rule indicators")
-    if not view.hits:
-        st.write("No rule indicators found.")
-    for name, strength, reason in view.hits:
-        st.markdown(f"**{STRENGTH_TEXT[strength]}** · `{name}`  \n{md_escape(reason)}")
-
-    if view.notes:
-        st.subheader("Notes")
-        for note in view.notes:
-            st.info(note)
+    for note in view.notes:
+        st.info(note)
 
 
 def main() -> None:
-    st.set_page_config(page_title="PhishGuard", layout="centered")
-    st.title("PhishGuard")
-    st.caption("Hybrid phishing URL checker: rule indicators plus a machine-learning model score.")
-    st.warning(
-        "**Limitations.** PhishGuard only reads the text of the address you enter. It never visits the site, "
-        "never sends the address anywhere and does not save it. Results are risk indicators, not a guarantee: "
-        "a site can be dangerous even with low indicators, and legitimate sites can show high ones."
-    )
-
+    st.set_page_config(page_title="PhishGuard", layout="wide")
     bundle, model_error = get_model(os.environ.get("PHISHGUARD_MODEL_PATH", str(MODEL_PATH)))
-    if model_error:
-        st.error(model_error)
-        st.stop()
 
-    st.caption("Try an example (reserved example domains, not real sites):")
-    cols = st.columns(len(EXAMPLES))
-    for col, (label, url) in zip(cols, EXAMPLES.items()):
-        col.button(label, on_click=_use_example, args=(url,), width="stretch")
+    left, right = st.columns([5, 7], gap="large")
+    with left:
+        st.title("PhishGuard")
+        st.caption("Hybrid phishing URL checker: rule indicators plus a machine-learning model score.")
+        if model_error:
+            st.warning(LIMITATIONS)
+            st.error(model_error)
+            st.stop()
 
-    with st.form("analyze"):
-        url = st.text_input("Web address to analyze", key="url_input", max_chars=8192,
-                            placeholder="https://example.com/login")
-        submitted = st.form_submit_button("Analyze", type="primary")
+        with st.form("analyze"):
+            url = st.text_input("Web address to analyze", key="url_input", max_chars=8192,
+                                placeholder="https://example.com/login")
+            submitted = st.form_submit_button("Analyze", type="primary")
 
-    if submitted or st.session_state.pop("run_now", False):
-        render_result(build_view(st.session_state.get("url_input", url), bundle))
+        st.caption("Or try an example (reserved example domains, not real sites):")
+        items = list(EXAMPLES.items())
+        for row in (items[:2], items[2:]):
+            for col, (label, example_url) in zip(st.columns(2), row):
+                col.button(label, on_click=_use_example, args=(example_url,), width="stretch")
+        st.warning(LIMITATIONS)
+
+    with right:
+        if submitted or st.session_state.pop("run_now", False):
+            render_result(build_view(st.session_state.get("url_input", url), bundle))
+        else:
+            st.caption(EMPTY_PROMPT)
 
     with st.expander("How this works"):
         st.markdown(

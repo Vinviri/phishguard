@@ -15,6 +15,18 @@ Low**; 13 of 25 phishing URLs reached High. The PhiUSIIL test-set numbers (95.5 
 inflated because that test set's legitimate URLs are all bare homepages. Read the
 [evaluation summary](#evaluation-summary) and [limitations](#limitations) before relying on any result.
 
+## Screenshots
+
+The built-in example `http://paypal.com.account-verify.example/login`: a brand name in the subdomain is a strong
+indicator, so the result is High, with each rule's reason listed under the verdict.
+
+![PhishGuard showing high risk indicators for a brand-in-subdomain example URL](docs/screenshots/phishguard-high.png)
+
+The built-in example `https://www.example.com`: no rule fires and the model score (0.298) falls between the two
+cut-points, so the result is "Inconclusive, check carefully".
+
+![PhishGuard showing an inconclusive result for a plain homepage](docs/screenshots/phishguard-medium.png)
+
 ## Install (Windows, Python 3.11)
 
 ```bash
@@ -94,8 +106,9 @@ src/         features.py  - one parser + feature extractor used by training, rul
 tests/       unit, integration and Streamlit AppTest tests (see reports/test_summary.md)
 reports/     evaluation reports, charts, lock files
 models/      trained model (phishguard_rf.joblib, committed; see SHA-256 above)
+docs/        screenshots/ - the README screenshots (built-in example URLs only)
 app.py       Streamlit app
-.streamlit/  app settings (localhost only, no usage stats, no tracebacks)
+.streamlit/  app settings (localhost only, no usage stats, no tracebacks; blue accent so red only means risk)
 ```
 
 ## How a URL is assessed
